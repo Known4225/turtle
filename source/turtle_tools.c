@@ -1521,6 +1521,9 @@ void turtle_tools_dial_update(turtle_tools_dial_t *dialp) {
     if (dialp -> variable != NULL) {
         dialp -> value = *dialp -> variable;
     }
+    if (dialp -> textboxInternal != NULL) {
+        dialp -> textboxInternal -> enabled = dialp -> enabled;
+    }
     if (dialp -> enabled == TT_ELEMENT_HIDE) {
         if (dialp -> status != TT_STATUS_BLOCKED) {
             dialp -> status = TT_STATUS_IDLE;
@@ -1759,6 +1762,9 @@ void turtle_tools_dial_update(turtle_tools_dial_t *dialp) {
 void turtle_tools_slider_update(turtle_tools_slider_t *sliderp) {
     if (sliderp -> variable != NULL) {
         sliderp -> value = *sliderp -> variable;
+    }
+    if (sliderp -> textboxInternal != NULL) {
+        sliderp -> textboxInternal -> enabled = sliderp -> enabled;
     }
     if (sliderp -> enabled == TT_ELEMENT_HIDE) {
         if (sliderp -> status != TT_STATUS_BLOCKED) {
