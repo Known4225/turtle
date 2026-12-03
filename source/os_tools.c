@@ -199,6 +199,9 @@ list_t *os_tools_load_internal(char *filename, ost_csv_t rowOrColumn, char delim
             }
             rightIndex += 2; // multi-byte character cannot be a comma, quote, or newline
         }
+        if (rightIndex >= fileSize) {
+            break;
+        }
         if (mappedFile[rightIndex] == '"') {
             /* case: quote */
             inQuotes = !inQuotes;
@@ -222,6 +225,9 @@ list_t *os_tools_load_internal(char *filename, ost_csv_t rowOrColumn, char delim
                 leftIndex++;
             }
         }
+        if (rightIndex >= fileSize) {
+            break;
+        }
         if ((mappedFile[rightIndex] == '\n' || mappedFile[rightIndex] == '\r') && !inQuotes) {
             /* case: end of line */
             if (rightIndex != leftIndex) {
@@ -242,7 +248,7 @@ list_t *os_tools_load_internal(char *filename, ost_csv_t rowOrColumn, char delim
         }
         rightIndex++;
     }
-    while (mappedFile[rightIndex] == '\r' || mappedFile[rightIndex] == '\n') {
+    while (rightIndex < fileSize && (mappedFile[rightIndex] == '\r' || mappedFile[rightIndex] == '\n')) {
         rightIndex++;
     }
     leftIndex = rightIndex;
@@ -278,6 +284,9 @@ list_t *os_tools_load_internal(char *filename, ost_csv_t rowOrColumn, char delim
                 rightIndex++;
             }
             rightIndex += 2; // multi-byte character cannot be a comma, quote, or newline
+        }
+        if (rightIndex >= fileSize) {
+            break;
         }
         if (mappedFile[rightIndex] == '"') {
             /* case: quote */
@@ -316,6 +325,9 @@ list_t *os_tools_load_internal(char *filename, ost_csv_t rowOrColumn, char delim
             }
             column++;
         }
+        if (rightIndex >= fileSize) {
+            break;
+        }
         if ((mappedFile[rightIndex] == '\n' || mappedFile[rightIndex] == '\r') && !inQuotes) {
             /* case: end of line */
             if (rightIndex != leftIndex) {
@@ -342,7 +354,7 @@ list_t *os_tools_load_internal(char *filename, ost_csv_t rowOrColumn, char delim
                 }
                 mappedFile[rightIndex] = tempHold;
             }
-            while (mappedFile[rightIndex] == '\r' || mappedFile[rightIndex] == '\n') {
+            while (rightIndex < fileSize && (mappedFile[rightIndex] == '\r' || mappedFile[rightIndex] == '\n')) {
                 rightIndex++;
             }
             leftIndex = rightIndex;
