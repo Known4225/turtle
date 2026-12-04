@@ -28863,6 +28863,9 @@ void turtle_tools_dial_update(turtle_tools_dial_t *dialp) {
     if (dialp -> variable != NULL) {
         dialp -> value = *dialp -> variable;
     }
+    if (dialp -> textboxInternal != NULL) {
+        dialp -> textboxInternal -> enabled = dialp -> enabled;
+    }
     if (dialp -> enabled == TT_ELEMENT_HIDE) {
         if (dialp -> status != TT_STATUS_BLOCKED) {
             dialp -> status = TT_STATUS_IDLE;
@@ -29101,6 +29104,9 @@ void turtle_tools_dial_update(turtle_tools_dial_t *dialp) {
 void turtle_tools_slider_update(turtle_tools_slider_t *sliderp) {
     if (sliderp -> variable != NULL) {
         sliderp -> value = *sliderp -> variable;
+    }
+    if (sliderp -> textboxInternal != NULL) {
+        sliderp -> textboxInternal -> enabled = sliderp -> enabled;
     }
     if (sliderp -> enabled == TT_ELEMENT_HIDE) {
         if (sliderp -> status != TT_STATUS_BLOCKED) {
@@ -31174,6 +31180,9 @@ list_t *os_tools_load_internal(char *filename, ost_csv_t rowOrColumn, char delim
             }
             rightIndex += 2; // multi-byte character cannot be a comma, quote, or newline
         }
+        if (rightIndex >= fileSize) {
+            break;
+        }
         if (mappedFile[rightIndex] == '"') {
             /* case: quote */
             inQuotes = !inQuotes;
@@ -31197,6 +31206,9 @@ list_t *os_tools_load_internal(char *filename, ost_csv_t rowOrColumn, char delim
                 leftIndex++;
             }
         }
+        if (rightIndex >= fileSize) {
+            break;
+        }
         if ((mappedFile[rightIndex] == '\n' || mappedFile[rightIndex] == '\r') && !inQuotes) {
             /* case: end of line */
             if (rightIndex != leftIndex) {
@@ -31217,7 +31229,7 @@ list_t *os_tools_load_internal(char *filename, ost_csv_t rowOrColumn, char delim
         }
         rightIndex++;
     }
-    while (mappedFile[rightIndex] == '\r' || mappedFile[rightIndex] == '\n') {
+    while (rightIndex < fileSize && (mappedFile[rightIndex] == '\r' || mappedFile[rightIndex] == '\n')) {
         rightIndex++;
     }
     leftIndex = rightIndex;
@@ -31253,6 +31265,9 @@ list_t *os_tools_load_internal(char *filename, ost_csv_t rowOrColumn, char delim
                 rightIndex++;
             }
             rightIndex += 2; // multi-byte character cannot be a comma, quote, or newline
+        }
+        if (rightIndex >= fileSize) {
+            break;
         }
         if (mappedFile[rightIndex] == '"') {
             /* case: quote */
@@ -31291,6 +31306,9 @@ list_t *os_tools_load_internal(char *filename, ost_csv_t rowOrColumn, char delim
             }
             column++;
         }
+        if (rightIndex >= fileSize) {
+            break;
+        }
         if ((mappedFile[rightIndex] == '\n' || mappedFile[rightIndex] == '\r') && !inQuotes) {
             /* case: end of line */
             if (rightIndex != leftIndex) {
@@ -31317,7 +31335,7 @@ list_t *os_tools_load_internal(char *filename, ost_csv_t rowOrColumn, char delim
                 }
                 mappedFile[rightIndex] = tempHold;
             }
-            while (mappedFile[rightIndex] == '\r' || mappedFile[rightIndex] == '\n') {
+            while (rightIndex < fileSize && (mappedFile[rightIndex] == '\r' || mappedFile[rightIndex] == '\n')) {
                 rightIndex++;
             }
             leftIndex = rightIndex;
