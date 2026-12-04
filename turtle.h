@@ -28009,6 +28009,9 @@ turtle_tools_dial_t *turtle_tools_dial_init(char *label, int32_t *variable, turt
 
 /* delete a dial */
 void turtle_tools_dial_free(turtle_tools_dial_t *dialp) {
+    if (dialp -> textboxInternal != NULL) {
+        turtle_tools_textbox_free(dialp -> textboxInternal);
+    }
     list_remove(turtleToolsElements.all, (unitype) (uint64_t) dialp, 'l');
     list_remove(turtleToolsElements.dials, (unitype) (void *) dialp, 'p');
 }
@@ -28094,6 +28097,9 @@ turtle_tools_slider_t *turtle_tools_slider_init(char *label, int32_t *variable, 
 
 /* delete a slider */
 void turtle_tools_slider_free(turtle_tools_slider_t *sliderp) {
+    if (sliderp -> textboxInternal != NULL) {
+        turtle_tools_textbox_free(sliderp -> textboxInternal);
+    }
     list_remove(turtleToolsElements.all, (unitype) (uint64_t) sliderp, 'l');
     list_remove(turtleToolsElements.sliders, (unitype) (void *) sliderp, 'p');
 }
@@ -28256,6 +28262,11 @@ turtle_tools_scrollbar_t *turtle_tools_scrollbar_init(double *variable, turtle_t
     scrollbarp -> length = length;
     scrollbarp -> barPercentage = barPercentage;
     scrollbarp -> variable = variable;
+    if (variable == NULL) {
+        scrollbarp -> value = 0;
+    } else {
+        scrollbarp -> value = *variable;
+    }
     list_append(turtleToolsElements.scrollbars, (unitype) (void *) scrollbarp, 'p');
     list_append(turtleToolsElements.all, (unitype) (void *) scrollbarp, 'l');
     return scrollbarp;
@@ -28852,6 +28863,9 @@ void turtle_tools_dial_update(turtle_tools_dial_t *dialp) {
     if (dialp -> variable != NULL) {
         dialp -> value = *dialp -> variable;
     }
+    if (dialp -> textboxInternal != NULL) {
+        dialp -> textboxInternal -> enabled = dialp -> enabled;
+    }
     if (dialp -> enabled == TT_ELEMENT_HIDE) {
         if (dialp -> status != TT_STATUS_BLOCKED) {
             dialp -> status = TT_STATUS_IDLE;
@@ -29091,6 +29105,9 @@ void turtle_tools_slider_update(turtle_tools_slider_t *sliderp) {
     if (sliderp -> variable != NULL) {
         sliderp -> value = *sliderp -> variable;
     }
+    if (sliderp -> textboxInternal != NULL) {
+        sliderp -> textboxInternal -> enabled = sliderp -> enabled;
+    }
     if (sliderp -> enabled == TT_ELEMENT_HIDE) {
         if (sliderp -> status != TT_STATUS_BLOCKED) {
             sliderp -> status = TT_STATUS_IDLE;
@@ -29240,8 +29257,8 @@ void turtle_tools_slider_update(turtle_tools_slider_t *sliderp) {
                 if (strlen(sliderp -> render) > maxCharacters) {
                     maxCharacters = strlen(sliderp -> render) + 10; // TODO - check bottom and top bounds of slider to ensure this is enough characters
                 }
-                double textboxLength = maxCharacters * sliderp -> size / 2;
-                sliderp -> textboxInternal = turtle_tools_textbox_init("TEMP", NULL, maxCharacters, sliderp -> x - textboxLength / 2, sliderp -> y, sliderp -> size / 2 + 1, textboxLength);
+                double textboxLength = maxCharacters * (sliderp -> size / 2 + 1);
+                sliderp -> textboxInternal = turtle_tools_textbox_init("TEMP", NULL, maxCharacters, sliderp -> x - textboxLength / 2, sliderp -> y, sliderp -> size / 2 + 2, textboxLength);
                 sliderp -> textboxInternal -> style = TT_TEXTBOX_STYLE_TEXT_ONLY;
                 sliderp -> textboxInternal -> color[TT_COLOR_SLOT_TEXTBOX_TEXT] = sliderp -> color[TT_COLOR_SLOT_DIAL_TEXT];
                 goto LABEL_SLIDER_UPDATE_TEXTBOX;
@@ -29277,10 +29294,10 @@ void turtle_tools_slider_update(turtle_tools_slider_t *sliderp) {
             sliderp -> textboxInternal -> y = sliderp -> y + sliderOffsetYFactorSmall;
             if (sliderAlignFactor == 0) {
                 sliderp -> textboxInternal -> align = TT_TEXTBOX_ALIGN_LEFT;
-                sliderp -> textboxInternal -> x -= sliderp -> textboxInternal -> size / 3;
+                sliderp -> textboxInternal -> x -= sliderp -> textboxInternal -> size / 2;
             } else if (sliderAlignFactor == 50) {
                 sliderp -> textboxInternal -> align = TT_TEXTBOX_ALIGN_CENTER;
-                sliderp -> textboxInternal -> x -= sliderp -> textboxInternal -> length / 2 - sliderp -> textboxInternal -> size / 8;
+                sliderp -> textboxInternal -> x -= sliderp -> textboxInternal -> length / 2 - sliderp -> textboxInternal -> size / 16;
             } else if (sliderAlignFactor == 100) {
                 sliderp -> textboxInternal -> align = TT_TEXTBOX_ALIGN_RIGHT;
                 sliderp -> textboxInternal -> x -= sliderp -> textboxInternal -> length - sliderp -> textboxInternal -> size / 1.5;
@@ -29407,9 +29424,9 @@ void turtle_tools_slider_update(turtle_tools_slider_t *sliderp) {
     if (sliderp -> renderMultiplier != 0 && sliderp -> textboxInternal == NULL) {
         turtle_tools_set_color(sliderp -> color[TT_COLOR_SLOT_SLIDER_TEXT]);
         if (sliderRotateFactor != 0) {
-            turtle_text_write_stringf_rotated(sliderp -> x + sliderOffsetXFactorSmall, sliderp -> y + sliderOffsetYFactorSmall, sliderp -> size / 2, sliderAlignFactor, sliderRotateFactor, sliderp -> render, sliderp -> value * sliderp -> renderMultiplier);
+            turtle_text_write_stringf_rotated(sliderp -> x + sliderOffsetXFactorSmall, sliderp -> y + sliderOffsetYFactorSmall, sliderp -> size / 2 + 1, sliderAlignFactor, sliderRotateFactor, sliderp -> render, sliderp -> value * sliderp -> renderMultiplier);
         } else {
-            turtle_text_write_stringf(sliderp -> x + sliderOffsetXFactorSmall, sliderp -> y + sliderOffsetYFactorSmall, sliderp -> size / 2, sliderAlignFactor, sliderp -> render, sliderp -> value * sliderp -> renderMultiplier);
+            turtle_text_write_stringf(sliderp -> x + sliderOffsetXFactorSmall, sliderp -> y + sliderOffsetYFactorSmall, sliderp -> size / 2 + 1, sliderAlignFactor, sliderp -> render, sliderp -> value * sliderp -> renderMultiplier);
         }
     }
     if (sliderp -> variable != NULL) {
@@ -31163,6 +31180,9 @@ list_t *os_tools_load_internal(char *filename, ost_csv_t rowOrColumn, char delim
             }
             rightIndex += 2; // multi-byte character cannot be a comma, quote, or newline
         }
+        if (rightIndex >= fileSize) {
+            break;
+        }
         if (mappedFile[rightIndex] == '"') {
             /* case: quote */
             inQuotes = !inQuotes;
@@ -31186,6 +31206,9 @@ list_t *os_tools_load_internal(char *filename, ost_csv_t rowOrColumn, char delim
                 leftIndex++;
             }
         }
+        if (rightIndex >= fileSize) {
+            break;
+        }
         if ((mappedFile[rightIndex] == '\n' || mappedFile[rightIndex] == '\r') && !inQuotes) {
             /* case: end of line */
             if (rightIndex != leftIndex) {
@@ -31206,7 +31229,7 @@ list_t *os_tools_load_internal(char *filename, ost_csv_t rowOrColumn, char delim
         }
         rightIndex++;
     }
-    while (mappedFile[rightIndex] == '\r' || mappedFile[rightIndex] == '\n') {
+    while (rightIndex < fileSize && (mappedFile[rightIndex] == '\r' || mappedFile[rightIndex] == '\n')) {
         rightIndex++;
     }
     leftIndex = rightIndex;
@@ -31242,6 +31265,9 @@ list_t *os_tools_load_internal(char *filename, ost_csv_t rowOrColumn, char delim
                 rightIndex++;
             }
             rightIndex += 2; // multi-byte character cannot be a comma, quote, or newline
+        }
+        if (rightIndex >= fileSize) {
+            break;
         }
         if (mappedFile[rightIndex] == '"') {
             /* case: quote */
@@ -31280,6 +31306,9 @@ list_t *os_tools_load_internal(char *filename, ost_csv_t rowOrColumn, char delim
             }
             column++;
         }
+        if (rightIndex >= fileSize) {
+            break;
+        }
         if ((mappedFile[rightIndex] == '\n' || mappedFile[rightIndex] == '\r') && !inQuotes) {
             /* case: end of line */
             if (rightIndex != leftIndex) {
@@ -31306,7 +31335,7 @@ list_t *os_tools_load_internal(char *filename, ost_csv_t rowOrColumn, char delim
                 }
                 mappedFile[rightIndex] = tempHold;
             }
-            while (mappedFile[rightIndex] == '\r' || mappedFile[rightIndex] == '\n') {
+            while (rightIndex < fileSize && (mappedFile[rightIndex] == '\r' || mappedFile[rightIndex] == '\n')) {
                 rightIndex++;
             }
             leftIndex = rightIndex;
