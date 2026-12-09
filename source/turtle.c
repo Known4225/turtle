@@ -85,28 +85,36 @@ GLFWwindow *turtle_create_window(int32_t windowWidth, int32_t windowHeight, char
     /* Create a windowed mode window and its OpenGL context */
     const GLFWvidmode *monitorSize = glfwGetVideoMode(glfwGetPrimaryMonitor());
     int32_t totalHeight = monitorSize -> height;
-    double optimizedScalingFactor = 1; // Set this number to 1 on windows and 0.8 on Ubuntu for maximum compatibility (fixes issue with incorrect stretching)
+    double optimisedScalingFactor = 1; // Set this number to 1 on windows and 0.8 on Ubuntu for maximum compatibility (fixes issue with incorrect stretching)
     turtle.windowSpecial = 0;
     #ifdef OS_WINDOWS
-    optimizedScalingFactor = 1;
+    optimisedScalingFactor = 1;
     #endif
     #ifdef OS_LINUX
-    optimizedScalingFactor = 0.9;
+    optimisedScalingFactor = 0.9;
     #endif
     if (windowWidth == TURTLE_WINDOW_DEFAULT_WIDTH) {
-        windowWidth = totalHeight * 16.0 / 9.0 * optimizedScalingFactor;
+        windowWidth = totalHeight * 16.0 / 9.0 * optimisedScalingFactor;
+        if (windowWidth > monitorSize -> width) {
+            windowWidth = monitorSize -> width;
+            totalHeight = windowWidth * 9.0 / 16.0 / optimisedScalingFactor;
+        }
         turtle.windowSpecial |= 1;
     }
     if (windowWidth == TURTLE_WINDOW_MONITOR_WIDTH) {
-        windowWidth = totalHeight * 16.0 / 9.0 * optimizedScalingFactor;
+        windowWidth = totalHeight * 16.0 / 9.0 * optimisedScalingFactor;
+        if (windowWidth > monitorSize -> width) {
+            windowWidth = monitorSize -> width;
+            totalHeight = windowWidth * 9.0 / 16.0 / optimisedScalingFactor;
+        }
         turtle.windowSpecial |= 4;
     }
     if (windowHeight == TURTLE_WINDOW_DEFAULT_HEIGHT) {
-        windowHeight = totalHeight * optimizedScalingFactor;
+        windowHeight = totalHeight * optimisedScalingFactor;
         turtle.windowSpecial |= 2;
     }
     if (windowHeight == TURTLE_WINDOW_MONITOR_HEIGHT) {
-        windowHeight = totalHeight * optimizedScalingFactor;
+        windowHeight = totalHeight * optimisedScalingFactor;
         turtle.windowSpecial |= 8;
     }
     #else
@@ -132,7 +140,7 @@ GLFWwindow *turtle_create_window(int32_t windowWidth, int32_t windowHeight, char
     #ifdef OS_BROWSER
     emscripten_set_resize_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, glfwGetCurrentContext(), false, turtleBrowserWindowResize);
     #else
-    glfwSetWindowSizeLimits(window, totalHeight * 16 / 9 * 0.4, totalHeight * 0.4, totalHeight * 16 / 9 * optimizedScalingFactor, totalHeight * optimizedScalingFactor);
+    glfwSetWindowSizeLimits(window, totalHeight * 16 / 9 * 0.4, totalHeight * 0.4, totalHeight * 16 / 9 * optimisedScalingFactor, totalHeight * optimisedScalingFactor);
     #endif /* OS_BROWSER */
     return window;
 }
