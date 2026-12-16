@@ -32318,8 +32318,9 @@ int32_t os_tools_socket_send(char *socketName, uint8_t *data, int32_t length) {
         list_release(osToolsSocket.socket);
         return -1;
     }
-    int32_t status = send((SOCKET) osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].p, (char *) data, length, 0);
+    SOCKET winsocket = (SOCKET) osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].p;
     list_release(osToolsSocket.socket);
+    int32_t status = send(winsocket, (char *) data, length, 0);
     if (status == SOCKET_ERROR) {
         // printf("os_tools_socket_send ERROR: Failed to send\n");
         return -1;
@@ -32339,9 +32340,10 @@ int32_t os_tools_socket_receive(char *socketName, uint8_t *data, int32_t length,
         list_release(osToolsSocket.socket);
         return -1;
     }
-    setsockopt((SOCKET) osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].p, SOL_SOCKET, SO_RCVTIMEO, (char *) &timeoutMilliseconds, sizeof(timeoutMilliseconds)); // https://stackoverflow.com/questions/2876024/linux-is-there-a-read-or-recv-from-socket-with-timeout
-    int32_t status = recv((SOCKET) osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].p, (char *) data, length, 0);
+    SOCKET winsocket = (SOCKET) osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].p;
     list_release(osToolsSocket.socket);
+    setsockopt(winsocket, SOL_SOCKET, SO_RCVTIMEO, (char *) &timeoutMilliseconds, sizeof(timeoutMilliseconds)); // https://stackoverflow.com/questions/2876024/linux-is-there-a-read-or-recv-from-socket-with-timeout
+    int32_t status = recv(winsocket, (char *) data, length, 0);
     if (status == SOCKET_ERROR) {
         if (WSAGetLastError() == WSAETIMEDOUT) {
             /* timeout */
@@ -33623,8 +33625,9 @@ int32_t os_tools_socket_send(char *socketName, uint8_t *data, int32_t length) {
         list_release(osToolsSocket.socket);
         return -1;
     }
-    int32_t status = send(osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].i, (char *) data, length, 0);
+    int32_t sockfd = osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].i;
     list_release(osToolsSocket.socket);
+    int32_t status = send(sockfd, (char *) data, length, 0);
     if (status == -1) {
         // printf("os_tools_socket_send ERROR: Failed to send\n");
         return -1;
@@ -33644,9 +33647,10 @@ int32_t os_tools_socket_receive(char *socketName, uint8_t *data, int32_t length,
         list_release(osToolsSocket.socket);
         return -1;
     }
-    setsockopt(osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].i, SOL_SOCKET, SO_RCVTIMEO, (char *) &timeoutMilliseconds, sizeof(timeoutMilliseconds)); // https://stackoverflow.com/questions/2876024/linux-is-there-a-read-or-recv-from-socket-with-timeout
-    int32_t status = recv(osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].i, (char *) data, length, 0);
+    int32_t sockfd = osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].i;
     list_release(osToolsSocket.socket);
+    setsockopt(sockfd, SOL_SOCKET, SO_RCVTIMEO, (char *) &timeoutMilliseconds, sizeof(timeoutMilliseconds)); // https://stackoverflow.com/questions/2876024/linux-is-there-a-read-or-recv-from-socket-with-timeout
+    int32_t status = recv(sockfd, (char *) data, length, 0);
     if (status == -1) {
         if (errno == EAGAIN || errno == EWOULDBLOCK) {
             /* timeout */
@@ -34274,8 +34278,9 @@ int32_t os_tools_socket_send(char *socketName, uint8_t *data, int32_t length) {
         list_release(osToolsSocket.socket);
         return -1;
     }
-    int32_t status = send(osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].i, (char *) data, length, 0);
+    int32_t sockfd = osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].i;
     list_release(osToolsSocket.socket);
+    int32_t status = send(sockfd, (char *) data, length, 0);
     if (status == -1) {
         // printf("os_tools_socket_send ERROR: Failed to send\n");
         return -1;
@@ -34295,9 +34300,10 @@ int32_t os_tools_socket_receive(char *socketName, uint8_t *data, int32_t length,
         list_release(osToolsSocket.socket);
         return -1;
     }
-    setsockopt(osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].i, SOL_SOCKET, SO_RCVTIMEO, (char *) &timeoutMilliseconds, sizeof(timeoutMilliseconds)); // https://stackoverflow.com/questions/2876024/linux-is-there-a-read-or-recv-from-socket-with-timeout
-    int32_t status = recv(osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].i, (char *) data, length, 0);
+    int32_t sockfd = osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].i;
     list_release(osToolsSocket.socket);
+    setsockopt(sockfd, SOL_SOCKET, SO_RCVTIMEO, (char *) &timeoutMilliseconds, sizeof(timeoutMilliseconds)); // https://stackoverflow.com/questions/2876024/linux-is-there-a-read-or-recv-from-socket-with-timeout
+    int32_t status = recv(sockfd, (char *) data, length, 0);
     if (status == -1) {
         if (errno == EAGAIN || errno == EWOULDBLOCK) {
             /* timeout */
