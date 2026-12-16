@@ -31936,19 +31936,19 @@ https://csperkins.org/teaching/2007-2008/networked-systems/lecture04.pdf
 https://tangentsoft.com/wskfaq/examples/ipaddr.html
 */
 
-int32_t osToolsGetIP(char *address, uint8_t *buffer, int32_t maxSegments) {
+int32_t os_tools_get_ip(char *address, uint8_t *buffer, int32_t maxSegments) {
     char modifiable[strlen(address) + 1];
     strcpy(modifiable, address);
     char *check = strtok(modifiable, ".");
     int32_t segments = 0;
     while (check != NULL) {
         if (segments > maxSegments - 1) {
-            // printf("osToolsGetIP ERROR: invalid ip address\n");
+            // printf("os_tools_get_ip ERROR: invalid ip address\n");
             return -1;
         }
         int32_t segmentValue = atoi(check);
         if (segmentValue > 255 || segmentValue < 0) {
-            // printf("osToolsGetIP ERROR: invalid ip address\n");
+            // printf("os_tools_get_ip ERROR: invalid ip address\n");
             return -1;
         }
         buffer[segments] = segmentValue;
@@ -31967,14 +31967,17 @@ int32_t os_tools_get_socket_address(char *socketName, char *address, int32_t len
         // printf("os_tools_get_socket_address ERROR: address is NULL\n");
         return -1;
     }
+    list_acquire(osToolsSocket.socket);
     int32_t socketIndex = list_find(osToolsSocket.socket, (unitype) socketName, 's');
     if (socketIndex == -1) {
         // printf("os_tools_get_socket_address ERROR: Could not find socket %s\n", socketName);
+        list_release(osToolsSocket.socket);
         return -1;
     }
     /* only IPv4 */
     char addressA[32];
     sprintf(addressA, "%hhu.%hhu.%hhu.%hhu", osToolsSocket.socket -> data[socketIndex + OSI_ADDRESS].i, osToolsSocket.socket -> data[socketIndex + OSI_ADDRESS + 1].i, osToolsSocket.socket -> data[socketIndex + OSI_ADDRESS + 2].i, osToolsSocket.socket -> data[socketIndex + OSI_ADDRESS + 3].i);
+    list_release(osToolsSocket.socket);
     strncpy(address, addressA, length);
     address[length - 1] = '\0';
     return 0;
@@ -31989,13 +31992,16 @@ int32_t os_tools_get_port(char *socketName, char *port, int32_t length) {
         // printf("os_tools_get_port ERROR: port is NULL\n");
         return -1;
     }
+    list_acquire(osToolsSocket.socket);
     int32_t socketIndex = list_find(osToolsSocket.socket, (unitype) socketName, 's');
     if (socketIndex == -1) {
         // printf("os_tools_get_port ERROR: Could not find socket %s\n", socketName);
+        list_release(osToolsSocket.socket);
         return -1;
     }
     char portA[8];
     sprintf(portA, "%d", osToolsSocket.socket -> data[socketIndex + OSI_PORT].i);
+    list_release(osToolsSocket.socket);
     strncpy(port, portA, length);
     port[length - 1] = '\0';
     return 0;
@@ -32063,7 +32069,7 @@ int32_t os_tools_server_socket_create(char *serverName, osToolsSocketProtocol_t 
         return -1;
     }
     uint8_t ipAddress[4] = {0};
-    if (osToolsGetIP(serverAddress, ipAddress, 4) != 4) {
+    if (os_tools_get_ip(serverAddress, ipAddress, 4) != 4) {
         // printf("os_tools_server_socket_create ERROR: Invalid ip address\n");
     }
 
@@ -32099,7 +32105,7 @@ int32_t os_tools_server_socket_create(char *serverName, osToolsSocketProtocol_t 
         return -1;
     }
     freeaddrinfo(result);
-
+    list_acquire(osToolsSocket.socket);
     list_append(osToolsSocket.socket, (unitype) serverName, 's');
     list_append(osToolsSocket.socket, (unitype) (void *) winsocket, 'l'); // socket
     list_append(osToolsSocket.socket, (unitype) 0, 'i'); // server specifier
@@ -32118,6 +32124,7 @@ int32_t os_tools_server_socket_create(char *serverName, osToolsSocketProtocol_t 
     for (int32_t i = 0; i < 10; i++) {
         list_append(osToolsSocket.socket, (unitype) 0, 'i'); // reserved padding
     }
+    list_release(osToolsSocket.socket);
     return 0;
 }
 
@@ -32130,13 +32137,16 @@ int32_t os_tools_server_socket_listen(char *serverName, char *clientName) {
         // printf("os_tools_server_socket_listen ERROR: clientName is NULL\n");
         return -1;
     }
+    list_acquire(osToolsSocket.socket);
     int32_t socketIndex = list_find(osToolsSocket.socket, (unitype) serverName, 's');
     if (socketIndex == -1) {
         // printf("os_tools_server_socket_listen ERROR: Could not find socket %s\n", serverName);
+        list_release(osToolsSocket.socket);
         return -1;
     }
     int32_t status;
     SOCKET winsocket = (SOCKET) osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].p;
+    list_release(osToolsSocket.socket);
 
     status = listen(winsocket, SOMAXCONN);
     if (status == SOCKET_ERROR) {
@@ -32151,10 +32161,11 @@ int32_t os_tools_server_socket_listen(char *serverName, char *clientName) {
         return -1;
     }
     uint8_t ipAddress[4] = {0};
-    if (osToolsGetIP(inet_ntoa(address.sin_addr), ipAddress, 4) != 4) {
+    if (os_tools_get_ip(inet_ntoa(address.sin_addr), ipAddress, 4) != 4) {
         // printf("os_tools_server_socket_listen ERROR: Invalid ip address\n");
     }
     printf("Incoming connection from %s:%d\n", inet_ntoa(address.sin_addr), address.sin_port);
+    list_acquire(osToolsSocket.socket);
     list_append(osToolsSocket.socket, (unitype) clientName, 's');
     list_append(osToolsSocket.socket, (unitype) (void *) connection, 'l'); // socket
     list_append(osToolsSocket.socket, (unitype) 1, 'i'); // client specifier
@@ -32171,6 +32182,7 @@ int32_t os_tools_server_socket_listen(char *serverName, char *clientName) {
     for (int32_t i = 0; i < 10; i++) {
         list_append(osToolsSocket.socket, (unitype) 0, 'i'); // reserved padding
     }
+    list_release(osToolsSocket.socket);
     return 0;
 }
 
@@ -32188,7 +32200,7 @@ int32_t os_tools_client_socket_create(char *clientName, osToolsSocketProtocol_t 
         return -1;
     }
     uint8_t ipAddress[4] = {0};
-    if (osToolsGetIP(serverAddress, ipAddress, 4) != 4) {
+    if (os_tools_get_ip(serverAddress, ipAddress, 4) != 4) {
         // printf("os_tools_client_socket_create ERROR: Invalid ip address\n");
         return -1;
     }
@@ -32271,6 +32283,7 @@ int32_t os_tools_client_socket_create(char *clientName, osToolsSocketProtocol_t 
         return -1;
     }
     printf("Connected to %s:%s\n", serverAddress, serverPort);
+    list_acquire(osToolsSocket.socket);
     list_append(osToolsSocket.socket, (unitype) clientName, 's');
     list_append(osToolsSocket.socket, (unitype) (void *) winsocket, 'l'); // socket
     list_append(osToolsSocket.socket, (unitype) 1, 'i'); // client specifier
@@ -32289,6 +32302,7 @@ int32_t os_tools_client_socket_create(char *clientName, osToolsSocketProtocol_t 
     for (int32_t i = 0; i < 10; i++) {
         list_append(osToolsSocket.socket, (unitype) 0, 'i'); // reserved padding
     }
+    list_release(osToolsSocket.socket);
     return 0;
 }
 
@@ -32297,12 +32311,15 @@ int32_t os_tools_socket_send(char *socketName, uint8_t *data, int32_t length) {
         // printf("os_tools_socket_send ERROR: socketName is NULL\n");
         return -1;
     }
+    list_acquire(osToolsSocket.socket);
     int32_t socketIndex = list_find(osToolsSocket.socket, (unitype) socketName, 's');
     if (socketIndex == -1) {
         // printf("os_tools_socket_send ERROR: Could not find socket %s\n", socketName);
+        list_release(osToolsSocket.socket);
         return -1;
     }
     int32_t status = send((SOCKET) osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].p, (char *) data, length, 0);
+    list_release(osToolsSocket.socket);
     if (status == SOCKET_ERROR) {
         // printf("os_tools_socket_send ERROR: Failed to send\n");
         return -1;
@@ -32315,13 +32332,16 @@ int32_t os_tools_socket_receive(char *socketName, uint8_t *data, int32_t length,
         // printf("os_tools_socket_receive ERROR: socketName is NULL\n");
         return -1;
     }
+    list_acquire(osToolsSocket.socket);
     int32_t socketIndex = list_find(osToolsSocket.socket, (unitype) socketName, 's');
     if (socketIndex == -1) {
         // printf("os_tools_socket_receive ERROR: Could not find socket %s\n", socketName);
+        list_release(osToolsSocket.socket);
         return -1;
     }
     setsockopt((SOCKET) osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].p, SOL_SOCKET, SO_RCVTIMEO, (char *) &timeoutMilliseconds, sizeof(timeoutMilliseconds)); // https://stackoverflow.com/questions/2876024/linux-is-there-a-read-or-recv-from-socket-with-timeout
     int32_t status = recv((SOCKET) osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].p, (char *) data, length, 0);
+    list_release(osToolsSocket.socket);
     if (status == SOCKET_ERROR) {
         if (WSAGetLastError() == WSAETIMEDOUT) {
             /* timeout */
@@ -32339,9 +32359,11 @@ int32_t os_tools_socket_delete(char *socketName) {
         // printf("os_tools_socket_delete ERROR: socketName is NULL\n");
         return -1;
     }
+    list_acquire(osToolsSocket.socket);
     int32_t socketIndex = list_find(osToolsSocket.socket, (unitype) socketName, 's');
     if (socketIndex == -1) {
         // printf("os_tools_socket_delete ERROR: Could not find socket %s\n", socketName);
+        list_release(osToolsSocket.socket);
         return -1;
     }
     /* shutdown and close socket */
@@ -32351,6 +32373,7 @@ int32_t os_tools_socket_delete(char *socketName) {
     }
     closesocket((SOCKET) osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].p);
     list_delete_range(osToolsSocket.socket, socketIndex, socketIndex + OSI_NUMBER_OF_FIELDS);
+    list_release(osToolsSocket.socket);
     return 0;
 }
 
@@ -33225,19 +33248,19 @@ int32_t os_tools_serial_close(char *name) {
 
 #endif /* TURTLE_ENABLE_SERIAL */
 
-int32_t osToolsGetIP(char *address, uint8_t *buffer, int32_t maxSegments) {
+int32_t os_tools_get_ip(char *address, uint8_t *buffer, int32_t maxSegments) {
     char modifiable[strlen(address) + 1];
     strcpy(modifiable, address);
     char *check = strtok(modifiable, ".");
     int32_t segments = 0;
     while (check != NULL) {
         if (segments > maxSegments - 1) {
-            // printf("osToolsGetIP ERROR: invalid ip address\n");
+            // printf("os_tools_get_ip ERROR: invalid ip address\n");
             return -1;
         }
         int32_t segmentValue = atoi(check);
         if (segmentValue > 255 || segmentValue < 0) {
-            // printf("osToolsGetIP ERROR: invalid ip address\n");
+            // printf("os_tools_get_ip ERROR: invalid ip address\n");
             return -1;
         }
         buffer[segments] = segmentValue;
@@ -33256,14 +33279,17 @@ int32_t os_tools_get_socket_address(char *socketName, char *address, int32_t len
         // printf("os_tools_get_socket_address ERROR: address is NULL\n");
         return -1;
     }
+    list_acquire(osToolsSocket.socket);
     int32_t socketIndex = list_find(osToolsSocket.socket, (unitype) socketName, 's');
     if (socketIndex == -1) {
         // printf("os_tools_get_socket_address ERROR: Could not find socket %s\n", socketName);
+        list_release(osToolsSocket.socket);
         return -1;
     }
     /* only IPv4 */
     char addressA[32];
     sprintf(addressA, "%hhu.%hhu.%hhu.%hhu", osToolsSocket.socket -> data[socketIndex + OSI_ADDRESS].i, osToolsSocket.socket -> data[socketIndex + OSI_ADDRESS + 1].i, osToolsSocket.socket -> data[socketIndex + OSI_ADDRESS + 2].i, osToolsSocket.socket -> data[socketIndex + OSI_ADDRESS + 3].i);
+    list_release(osToolsSocket.socket);
     strncpy(address, addressA, length);
     address[length - 1] = '\0';
     return 0;
@@ -33278,13 +33304,16 @@ int32_t os_tools_get_port(char *socketName, char *port, int32_t length) {
         // printf("os_tools_get_port ERROR: port is NULL\n");
         return -1;
     }
+    list_acquire(osToolsSocket.socket);
     int32_t socketIndex = list_find(osToolsSocket.socket, (unitype) socketName, 's');
     if (socketIndex == -1) {
         // printf("os_tools_get_port ERROR: Could not find socket %s\n", socketName);
+        list_release(osToolsSocket.socket);
         return -1;
     }
     char portA[8];
     sprintf(portA, "%d", osToolsSocket.socket -> data[socketIndex + OSI_PORT].i);
+    list_release(osToolsSocket.socket);
     strncpy(port, portA, length);
     port[length - 1] = '\0';
     return 0;
@@ -33344,7 +33373,7 @@ int32_t os_tools_server_socket_create(char *serverName, osToolsSocketProtocol_t 
         return -1;
     }
     uint8_t ipAddress[4] = {0};
-    if (osToolsGetIP(serverAddress, ipAddress, 4) != 4) {
+    if (os_tools_get_ip(serverAddress, ipAddress, 4) != 4) {
         // printf("os_tools_server_socket_create ERROR: Invalid ip address\n");
     }
 
@@ -33380,7 +33409,7 @@ int32_t os_tools_server_socket_create(char *serverName, osToolsSocketProtocol_t 
         return -1;
     }
     freeaddrinfo(result);
-
+    list_acquire(osToolsSocket.socket);
     list_append(osToolsSocket.socket, (unitype) serverName, 's');
     list_append(osToolsSocket.socket, (unitype) sockfd, 'i'); // socket
     list_append(osToolsSocket.socket, (unitype) 0, 'i'); // server specifier
@@ -33399,6 +33428,7 @@ int32_t os_tools_server_socket_create(char *serverName, osToolsSocketProtocol_t 
     for (int32_t i = 0; i < 10; i++) {
         list_append(osToolsSocket.socket, (unitype) 0, 'i'); // reserved padding
     }
+    list_release(osToolsSocket.socket);
     return 0;
 }
 
@@ -33411,13 +33441,16 @@ int32_t os_tools_server_socket_listen(char *serverName, char *clientName) {
         // printf("os_tools_server_socket_listen ERROR: clientName is NULL\n");
         return -1;
     }
+    list_acquire(osToolsSocket.socket);
     int32_t socketIndex = list_find(osToolsSocket.socket, (unitype) serverName, 's');
     if (socketIndex == -1) {
         // printf("os_tools_server_socket_listen ERROR: Could not find socket %s\n", serverName);
+        list_release(osToolsSocket.socket);
         return -1;
     }
     int32_t status;
     int32_t sockfd = osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].i;
+    list_release(osToolsSocket.socket);
 
     status = listen(sockfd, SOMAXCONN);
     if (status == -1) {
@@ -33432,10 +33465,11 @@ int32_t os_tools_server_socket_listen(char *serverName, char *clientName) {
         return -1;
     }
     uint8_t ipAddress[4] = {0};
-    if (osToolsGetIP(inet_ntoa(address.sin_addr), ipAddress, 4) != 4) {
+    if (os_tools_get_ip(inet_ntoa(address.sin_addr), ipAddress, 4) != 4) {
         // printf("os_tools_server_socket_listen ERROR: Invalid ip address\n");
     }
     printf("Incoming connection from %s:%d\n", inet_ntoa(address.sin_addr), address.sin_port);
+    list_acquire(osToolsSocket.socket);
     list_append(osToolsSocket.socket, (unitype) clientName, 's');
     list_append(osToolsSocket.socket, (unitype) connectionfd, 'i'); // socket
     list_append(osToolsSocket.socket, (unitype) 1, 'i'); // client specifier
@@ -33452,6 +33486,7 @@ int32_t os_tools_server_socket_listen(char *serverName, char *clientName) {
     for (int32_t i = 0; i < 10; i++) {
         list_append(osToolsSocket.socket, (unitype) 0, 'i'); // reserved padding
     }
+    list_release(osToolsSocket.socket);
     return 0;
 }
 
@@ -33469,7 +33504,7 @@ int32_t os_tools_client_socket_create(char *clientName, osToolsSocketProtocol_t 
         return -1;
     }
     uint8_t ipAddress[4] = {0};
-    if (osToolsGetIP(serverAddress, ipAddress, 4) != 4) {
+    if (os_tools_get_ip(serverAddress, ipAddress, 4) != 4) {
         // printf("os_tools_client_socket_create ERROR: Invalid ip address\n");
         return -1;
     }
@@ -33553,6 +33588,7 @@ int32_t os_tools_client_socket_create(char *clientName, osToolsSocketProtocol_t 
         return -1;
     }
     printf("Connected to %s:%s\n", serverAddress, serverPort);
+    list_acquire(osToolsSocket.socket);
     list_append(osToolsSocket.socket, (unitype) clientName, 's');
     list_append(osToolsSocket.socket, (unitype) sockfd, 'l'); // socket
     list_append(osToolsSocket.socket, (unitype) 1, 'i'); // client specifier
@@ -33571,6 +33607,7 @@ int32_t os_tools_client_socket_create(char *clientName, osToolsSocketProtocol_t 
     for (int32_t i = 0; i < 10; i++) {
         list_append(osToolsSocket.socket, (unitype) 0, 'i'); // reserved padding
     }
+    list_release(osToolsSocket.socket);
     return 0;
 }
 
@@ -33579,12 +33616,15 @@ int32_t os_tools_socket_send(char *socketName, uint8_t *data, int32_t length) {
         // printf("os_tools_socket_send ERROR: socketName is NULL\n");
         return -1;
     }
+    list_acquire(osToolsSocket.socket);
     int32_t socketIndex = list_find(osToolsSocket.socket, (unitype) socketName, 's');
     if (socketIndex == -1) {
         // printf("os_tools_socket_send ERROR: Could not find socket %s\n", socketName);
+        list_release(osToolsSocket.socket);
         return -1;
     }
     int32_t status = send(osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].i, (char *) data, length, 0);
+    list_release(osToolsSocket.socket);
     if (status == -1) {
         // printf("os_tools_socket_send ERROR: Failed to send\n");
         return -1;
@@ -33597,13 +33637,16 @@ int32_t os_tools_socket_receive(char *socketName, uint8_t *data, int32_t length,
         // printf("os_tools_socket_receive ERROR: socketName is NULL\n");
         return -1;
     }
+    list_acquire(osToolsSocket.socket);
     int32_t socketIndex = list_find(osToolsSocket.socket, (unitype) socketName, 's');
     if (socketIndex == -1) {
         // printf("os_tools_socket_receive ERROR: Could not find socket %s\n", socketName);
+        list_release(osToolsSocket.socket);
         return -1;
     }
     setsockopt(osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].i, SOL_SOCKET, SO_RCVTIMEO, (char *) &timeoutMilliseconds, sizeof(timeoutMilliseconds)); // https://stackoverflow.com/questions/2876024/linux-is-there-a-read-or-recv-from-socket-with-timeout
     int32_t status = recv(osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].i, (char *) data, length, 0);
+    list_release(osToolsSocket.socket);
     if (status == -1) {
         if (errno == EAGAIN || errno == EWOULDBLOCK) {
             /* timeout */
@@ -33621,9 +33664,11 @@ int32_t os_tools_socket_delete(char *socketName) {
         // printf("os_tools_socket_delete ERROR: socketName is NULL\n");
         return -1;
     }
+    list_acquire(osToolsSocket.socket);
     int32_t socketIndex = list_find(osToolsSocket.socket, (unitype) socketName, 's');
     if (socketIndex == -1) {
         // printf("os_tools_socket_delete ERROR: Could not find socket %s\n", socketName);
+        list_release(osToolsSocket.socket);
         return -1;
     }
     /* shutdown and close socket */
@@ -33633,6 +33678,7 @@ int32_t os_tools_socket_delete(char *socketName) {
     }
     close(osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].i);
     list_delete_range(osToolsSocket.socket, socketIndex, socketIndex + OSI_NUMBER_OF_FIELDS);
+    list_release(osToolsSocket.socket);
     return 0;
 }
 
@@ -33853,19 +33899,19 @@ int32_t os_tools_serial_close(char *name) {
 
 #endif /* TURTLE_ENABLE_SERIAL */
 
-int32_t osToolsGetIP(char *address, uint8_t *buffer, int32_t maxSegments) {
+int32_t os_tools_get_ip(char *address, uint8_t *buffer, int32_t maxSegments) {
     char modifiable[strlen(address) + 1];
     strcpy(modifiable, address);
     char *check = strtok(modifiable, ".");
     int32_t segments = 0;
     while (check != NULL) {
         if (segments > maxSegments - 1) {
-            // printf("osToolsGetIP ERROR: invalid ip address\n");
+            // printf("os_tools_get_ip ERROR: invalid ip address\n");
             return -1;
         }
         int32_t segmentValue = atoi(check);
         if (segmentValue > 255 || segmentValue < 0) {
-            // printf("osToolsGetIP ERROR: invalid ip address\n");
+            // printf("os_tools_get_ip ERROR: invalid ip address\n");
             return -1;
         }
         buffer[segments] = segmentValue;
@@ -33884,14 +33930,17 @@ int32_t os_tools_get_socket_address(char *socketName, char *address, int32_t len
         // printf("os_tools_get_socket_address ERROR: address is NULL\n");
         return -1;
     }
+    list_acquire(osToolsSocket.socket);
     int32_t socketIndex = list_find(osToolsSocket.socket, (unitype) socketName, 's');
     if (socketIndex == -1) {
         // printf("os_tools_get_socket_address ERROR: Could not find socket %s\n", socketName);
+        list_release(osToolsSocket.socket);
         return -1;
     }
     /* only IPv4 */
     char addressA[32];
     sprintf(addressA, "%hhu.%hhu.%hhu.%hhu", osToolsSocket.socket -> data[socketIndex + OSI_ADDRESS].i, osToolsSocket.socket -> data[socketIndex + OSI_ADDRESS + 1].i, osToolsSocket.socket -> data[socketIndex + OSI_ADDRESS + 2].i, osToolsSocket.socket -> data[socketIndex + OSI_ADDRESS + 3].i);
+    list_release(osToolsSocket.socket);
     strncpy(address, addressA, length);
     address[length - 1] = '\0';
     return 0;
@@ -33906,13 +33955,16 @@ int32_t os_tools_get_port(char *socketName, char *port, int32_t length) {
         // printf("os_tools_get_port ERROR: port is NULL\n");
         return -1;
     }
+    list_acquire(osToolsSocket.socket);
     int32_t socketIndex = list_find(osToolsSocket.socket, (unitype) socketName, 's');
     if (socketIndex == -1) {
         // printf("os_tools_get_port ERROR: Could not find socket %s\n", socketName);
+        list_release(osToolsSocket.socket);
         return -1;
     }
     char portA[8];
     sprintf(portA, "%d", osToolsSocket.socket -> data[socketIndex + OSI_PORT].i);
+    list_release(osToolsSocket.socket);
     strncpy(port, portA, length);
     port[length - 1] = '\0';
     return 0;
@@ -33972,7 +34024,7 @@ int32_t os_tools_server_socket_create(char *serverName, osToolsSocketProtocol_t 
         return -1;
     }
     uint8_t ipAddress[4] = {0};
-    if (osToolsGetIP(serverAddress, ipAddress, 4) != 4) {
+    if (os_tools_get_ip(serverAddress, ipAddress, 4) != 4) {
         // printf("os_tools_server_socket_create ERROR: Invalid ip address\n");
     }
 
@@ -33984,7 +34036,7 @@ int32_t os_tools_server_socket_create(char *serverName, osToolsSocketProtocol_t 
     }
     struct addrinfo *resultElement = result;
     while (resultElement) {
-        printf("Hosting a server on address %s:%s\n", serverAddress, serverPort);
+        // printf("Hosting a server on address %s:%s\n", serverAddress, serverPort);
         resultElement = resultElement -> ai_next;
     }
     if (result == NULL) {
@@ -34008,7 +34060,7 @@ int32_t os_tools_server_socket_create(char *serverName, osToolsSocketProtocol_t 
         return -1;
     }
     freeaddrinfo(result);
-
+    list_acquire(osToolsSocket.socket);
     list_append(osToolsSocket.socket, (unitype) serverName, 's');
     list_append(osToolsSocket.socket, (unitype) sockfd, 'i'); // socket
     list_append(osToolsSocket.socket, (unitype) 0, 'i'); // server specifier
@@ -34027,6 +34079,7 @@ int32_t os_tools_server_socket_create(char *serverName, osToolsSocketProtocol_t 
     for (int32_t i = 0; i < 10; i++) {
         list_append(osToolsSocket.socket, (unitype) 0, 'i'); // reserved padding
     }
+    list_release(osToolsSocket.socket);
     return 0;
 }
 
@@ -34039,13 +34092,16 @@ int32_t os_tools_server_socket_listen(char *serverName, char *clientName) {
         // printf("os_tools_server_socket_listen ERROR: clientName is NULL\n");
         return -1;
     }
+    list_acquire(osToolsSocket.socket);
     int32_t socketIndex = list_find(osToolsSocket.socket, (unitype) serverName, 's');
     if (socketIndex == -1) {
         // printf("os_tools_server_socket_listen ERROR: Could not find socket %s\n", serverName);
+        list_release(osToolsSocket.socket);
         return -1;
     }
     int32_t status;
     int32_t sockfd = osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].i;
+    list_release(osToolsSocket.socket);
 
     status = listen(sockfd, SOMAXCONN);
     if (status == -1) {
@@ -34060,10 +34116,11 @@ int32_t os_tools_server_socket_listen(char *serverName, char *clientName) {
         return -1;
     }
     uint8_t ipAddress[4] = {0};
-    if (osToolsGetIP(inet_ntoa(address.sin_addr), ipAddress, 4) != 4) {
+    if (os_tools_get_ip(inet_ntoa(address.sin_addr), ipAddress, 4) != 4) {
         // printf("os_tools_server_socket_listen ERROR: Invalid ip address\n");
     }
     printf("Incoming connection from %s:%d\n", inet_ntoa(address.sin_addr), address.sin_port);
+    list_acquire(osToolsSocket.socket);
     list_append(osToolsSocket.socket, (unitype) clientName, 's');
     list_append(osToolsSocket.socket, (unitype) connectionfd, 'i'); // socket
     list_append(osToolsSocket.socket, (unitype) 1, 'i'); // client specifier
@@ -34080,6 +34137,7 @@ int32_t os_tools_server_socket_listen(char *serverName, char *clientName) {
     for (int32_t i = 0; i < 10; i++) {
         list_append(osToolsSocket.socket, (unitype) 0, 'i'); // reserved padding
     }
+    list_release(osToolsSocket.socket);
     return 0;
 }
 
@@ -34097,7 +34155,7 @@ int32_t os_tools_client_socket_create(char *clientName, osToolsSocketProtocol_t 
         return -1;
     }
     uint8_t ipAddress[4] = {0};
-    if (osToolsGetIP(serverAddress, ipAddress, 4) != 4) {
+    if (os_tools_get_ip(serverAddress, ipAddress, 4) != 4) {
         // printf("os_tools_client_socket_create ERROR: Invalid ip address\n");
         return -1;
     }
@@ -34181,6 +34239,7 @@ int32_t os_tools_client_socket_create(char *clientName, osToolsSocketProtocol_t 
         return -1;
     }
     printf("Connected to %s:%s\n", serverAddress, serverPort);
+    list_acquire(osToolsSocket.socket);
     list_append(osToolsSocket.socket, (unitype) clientName, 's');
     list_append(osToolsSocket.socket, (unitype) sockfd, 'l'); // socket
     list_append(osToolsSocket.socket, (unitype) 1, 'i'); // client specifier
@@ -34199,6 +34258,7 @@ int32_t os_tools_client_socket_create(char *clientName, osToolsSocketProtocol_t 
     for (int32_t i = 0; i < 10; i++) {
         list_append(osToolsSocket.socket, (unitype) 0, 'i'); // reserved padding
     }
+    list_release(osToolsSocket.socket);
     return 0;
 }
 
@@ -34207,12 +34267,15 @@ int32_t os_tools_socket_send(char *socketName, uint8_t *data, int32_t length) {
         // printf("os_tools_socket_send ERROR: socketName is NULL\n");
         return -1;
     }
+    list_acquire(osToolsSocket.socket);
     int32_t socketIndex = list_find(osToolsSocket.socket, (unitype) socketName, 's');
     if (socketIndex == -1) {
         // printf("os_tools_socket_send ERROR: Could not find socket %s\n", socketName);
+        list_release(osToolsSocket.socket);
         return -1;
     }
     int32_t status = send(osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].i, (char *) data, length, 0);
+    list_release(osToolsSocket.socket);
     if (status == -1) {
         // printf("os_tools_socket_send ERROR: Failed to send\n");
         return -1;
@@ -34225,13 +34288,16 @@ int32_t os_tools_socket_receive(char *socketName, uint8_t *data, int32_t length,
         // printf("os_tools_socket_receive ERROR: socketName is NULL\n");
         return -1;
     }
+    list_acquire(osToolsSocket.socket);
     int32_t socketIndex = list_find(osToolsSocket.socket, (unitype) socketName, 's');
     if (socketIndex == -1) {
         // printf("os_tools_socket_receive ERROR: Could not find socket %s\n", socketName);
+        list_release(osToolsSocket.socket);
         return -1;
     }
     setsockopt(osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].i, SOL_SOCKET, SO_RCVTIMEO, (char *) &timeoutMilliseconds, sizeof(timeoutMilliseconds)); // https://stackoverflow.com/questions/2876024/linux-is-there-a-read-or-recv-from-socket-with-timeout
     int32_t status = recv(osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].i, (char *) data, length, 0);
+    list_release(osToolsSocket.socket);
     if (status == -1) {
         if (errno == EAGAIN || errno == EWOULDBLOCK) {
             /* timeout */
@@ -34249,9 +34315,11 @@ int32_t os_tools_socket_delete(char *socketName) {
         // printf("os_tools_socket_delete ERROR: socketName is NULL\n");
         return -1;
     }
+    list_acquire(osToolsSocket.socket);
     int32_t socketIndex = list_find(osToolsSocket.socket, (unitype) socketName, 's');
     if (socketIndex == -1) {
         // printf("os_tools_socket_delete ERROR: Could not find socket %s\n", socketName);
+        list_release(osToolsSocket.socket);
         return -1;
     }
     /* shutdown and close socket */
@@ -34261,6 +34329,7 @@ int32_t os_tools_socket_delete(char *socketName) {
     }
     close(osToolsSocket.socket -> data[socketIndex + OSI_SOCKET].i);
     list_delete_range(osToolsSocket.socket, socketIndex, socketIndex + OSI_NUMBER_OF_FIELDS);
+    list_release(osToolsSocket.socket);
     return 0;
 }
 
