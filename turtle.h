@@ -31547,7 +31547,7 @@ int32_t os_tools_file_dialog_prompt(ost_file_dialog_save_t openOrSave, ost_file_
         list_clear(osToolsFileDialog.selectedFilenames);
         for (int32_t i = 0; i < numberOfSelectedFiles; i++) {
             IShellItem *psiResult;
-            hr = psiResultArray -> lpVtbl -> GetItemAt(psiResultArray, 0, &psiResult);
+            hr = psiResultArray -> lpVtbl -> GetItemAt(psiResultArray, i, &psiResult);
             hr |= psiResult -> lpVtbl -> GetDisplayName(psiResult, SIGDN_FILESYSPATH, &pszFilePath); // extracts path name
             if (FAILED(hr)) {
                 psiResult -> lpVtbl -> Release(psiResult);
